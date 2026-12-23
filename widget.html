@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Time Widget</title>
+<style>
+/* Import Google Fonts for elegant typography */
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;500;600;700&display=swap');
+
+:root {
+    --text-color: #2e180d;
+    --accent-color: #543c2e;
+    --glow-color: rgba(255, 236, 224, 0.85);
+    --font-sans: 'Outfit', sans-serif;
+}
+
+html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: transparent;
+    overflow: hidden;
+    font-family: var(--font-sans);
+    user-select: none;
+}
+
+/* 3D Flip Container */
+.card-container {
+    perspective: 1000px;
+    width: 100%;
+    height: 100%;
+    background: transparent;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    box-sizing: border-box;
+    padding: 10px;
+}
+
+.card {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.card.flipped {
+    transform: rotateY(180deg);
+}
+
+.card-face {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    backface-visibility: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    border-radius: 20px;
+    box-sizing: border-box;
+    padding: 20px;
+    transition: border 0.3s, background 0.3s;
+}
+
+/* Dragging configurations */
+body.unlocked .card-face {
+    -webkit-app-region: drag;
+    border: 1.5px dashed rgba(138, 97, 72, 0.2);
+    background: rgba(255, 236, 224, 0.02);
+}
+
+body.unlocked .card-face:hover {
+    border-color: rgba(138, 97, 72, 0.5);
+    background: rgba(255, 236, 224, 0.06);
+}
+
+body.locked .card-face {
+    -webkit-app-region: no-drag;
+    border: 1.5px solid transparent;
+    background: transparent;
+}
+
+/* Make text elements non-draggable so double-clicks and hover events work */
+.clock-display, .date-display, .elapsed-display, .drag-indicator {
+    -webkit-app-region: no-drag;
+}
+
+/* Back face starts rotated */
+.card-back {
+    transform: rotateY(180deg);
+}
+
+/* Drag Handle / Move Icon indicator */
+.drag-indicator {
+    position: absolute;
+    top: 12px;
+    font-size: 14px;
+    color: var(--accent-color);
+    opacity: 0;
+    transition: opacity 0.3s;
+    pointer-events: none;
+}
+
+body.unlocked:hover .drag-indicator {
+    opacity: 0.6;
+}
+
+/* --- CLOCK STYLE (FRONT) --- */
+.clock-display {
+    font-size: 54px;
+    font-weight: 400;
+    color: var(--text-color);
+    letter-spacing: 2px;
+    cursor: pointer;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 1px 2px var(--glow-color), 0 2px 4px var(--glow-color), 0 0 15px var(--glow-color);
+    transition: color 0.2s, transform 0.2s;
+}
+
+.clock-display:hover {
+    color: #5a3a24;
+    transform: scale(1.02);
+}
+
+.date-display {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--accent-color);
+    letter-spacing: 3px;
+    margin-top: 10px;
+    text-transform: uppercase;
+    text-shadow: 0 1px 3px var(--glow-color), 0 2px 6px var(--glow-color);
+}
+
+/* --- ELAPSED STYLE (BACK) --- */
+.elapsed-display {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    transition: transform 0.2s;
+}
+
+.elapsed-display:hover {
+    transform: scale(1.02);
+}
+
+.elapsed-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent-color);
+    letter-spacing: 3px;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+    text-shadow: 0 1px 3px var(--glow-color), 0 2px 6px var(--glow-color);
+}
+
+.elapsed-primary {
+    font-size: 24px;
+    font-weight: 500;
+    color: var(--text-color);
+    margin-bottom: 6px;
+    letter-spacing: 1px;
+    text-shadow: 0 1px 2px var(--glow-color), 0 2px 4px var(--glow-color);
+}
+
+.elapsed-secondary {
+    font-size: 20px;
+    font-weight: 400;
+    color: var(--text-color);
+    opacity: 0.9;
+    letter-spacing: 3px;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 1px 2px var(--glow-color), 0 2px 4px var(--glow-color);
+}
+</style>
+</head>
+
+<body class="unlocked">
+
+<div class="card-container">
+    <div class="card" id="widgetCard">
+        
+        <!-- FRONT FACE: Normal Clock -->
+        <div class="card-face card-front">
+            <div class="drag-indicator">✥</div>
+            <div class="clock-display" id="clockDisplay">
+                <span id="hours">00</span>:<span id="minutes">00</span>:<span id="seconds">00</span>
+            </div>
+            <div class="date-display" id="dateDisplay">-- --- ----</div>
+        </div>
+        
+        <!-- BACK FACE: Elapsed Time -->
+        <div class="card-face card-back">
+            <div class="drag-indicator">✥</div>
+            <div class="elapsed-display" id="elapsedDisplay">
+                <div class="elapsed-title">SINCE DEC 13, 2021</div>
+                <div class="elapsed-primary" id="elapsedPrimary">0 Years 0 Months 0 Days</div>
+                <div class="elapsed-secondary" id="elapsedSecondary">00:00:00</div>
+            </div>
+        </div>
+        
+    </div>
+</div>
+
+<script>
+const { ipcRenderer } = require('electron');
+
+const card = document.getElementById('widgetCard');
+const clockDisplay = document.getElementById('clockDisplay');
+const elapsedDisplay = document.getElementById('elapsedDisplay');
+
+// Target date: December 13, 2023 at 6:18 PM
+const targetDate = new Date("2021-12-13T18:18:00");
+
+function pad(num) {
+    return num.toString().padStart(2, '0');
+}
+
+function updateClock() {
+    const now = new Date();
+    
+    // 1. Update Normal Clock Display
+    document.getElementById("hours").innerText = pad(now.getHours());
+    document.getElementById("minutes").innerText = pad(now.getMinutes());
+    document.getElementById("seconds").innerText = pad(now.getSeconds());
+
+    // Format Date: e.g. "TUESDAY, 16 JUN 2026"
+    const daysOfWeek = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    
+    const dayName = daysOfWeek[now.getDay()];
+    const dateNum = now.getDate();
+    const monthName = months[now.getMonth()];
+    const yearNum = now.getFullYear();
+    
+    document.getElementById("dateDisplay").innerText = `${dayName}, ${dateNum} ${monthName} ${yearNum}`;
+
+    // 2. Update Elapsed Counter Display
+    let years = now.getFullYear() - targetDate.getFullYear();
+    let monthsDiff = now.getMonth() - targetDate.getMonth();
+    let days = now.getDate() - targetDate.getDate();
+    let hours = now.getHours() - targetDate.getHours();
+    let minutes = now.getMinutes() - targetDate.getMinutes();
+    let seconds = now.getSeconds() - targetDate.getSeconds();
+
+    // Adjust backward calculations
+    if (seconds < 0) {
+        seconds += 60;
+        minutes--;
+    }
+    if (minutes < 0) {
+        minutes += 60;
+        hours--;
+    }
+    if (hours < 0) {
+        hours += 24;
+        days--;
+    }
+    if (days < 0) {
+        // Get number of days in the previous month
+        const prevMonth = new Date(now.getFullYear(), now.getMonth(), 0);
+        days += prevMonth.getDate();
+        monthsDiff--;
+    }
+    if (monthsDiff < 0) {
+        monthsDiff += 12;
+        years--;
+    }
+
+    const formatUnit = (val, unit) => {
+        return `${val} ${unit}${val === 1 ? '' : 's'}`;
+    };
+
+    const primaryText = `${formatUnit(years, 'Year')} ${formatUnit(monthsDiff, 'Month')} ${formatUnit(days, 'Day')}`;
+    const secondaryText = `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+
+    document.getElementById("elapsedPrimary").innerText = primaryText;
+    document.getElementById("elapsedSecondary").innerText = secondaryText;
+}
+
+// Tick every second
+setInterval(updateClock, 1000);
+updateClock();
+
+// Flip card on double-click
+const toggleFlip = (e) => {
+    e.stopPropagation();
+    card.classList.toggle('flipped');
+};
+
+clockDisplay.addEventListener('dblclick', toggleFlip);
+elapsedDisplay.addEventListener('dblclick', toggleFlip);
+
+// Handle configuration updates from IPC (Main Process)
+ipcRenderer.on('config-updated', (event, config) => {
+    if (config.locked) {
+        document.body.classList.remove('unlocked');
+        document.body.classList.add('locked');
+    } else {
+        document.body.classList.remove('locked');
+        document.body.classList.add('unlocked');
+    }
+});
+
+// Request initial config status on load
+ipcRenderer.invoke('get-config').then((config) => {
+    if (config && config.locked) {
+        document.body.classList.remove('unlocked');
+        document.body.classList.add('locked');
+    }
+});
+</script>
+
+</body>
+</html>

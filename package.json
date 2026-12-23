@@ -1,0 +1,33 @@
+{
+  "name": "desktop-time-widget",
+  "version": "1.0.0",
+  "main": "main.js",
+  "description": "Transparent Desktop Time Widget",
+  "author": "Keert",
+  "license": "ISC",
+
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder"
+  },
+
+  "build": {
+    "appId": "com.keert.timewidget",
+    "productName": "TimeWidget",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "**/*"
+    ],
+    "win": {
+      "target": "portable",
+      "icon": "icon.ico"
+    }
+  },
+
+  "devDependencies": {
+    "electron": "^40.4.1",
+    "electron-builder": "^26.7.0"
+  }
+}
